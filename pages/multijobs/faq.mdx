@@ -49,7 +49,15 @@ Not if it is locked: `locked = true` in `config/jobs.lua`. Bosses and staff can 
 
 ## Who sees the Team page?
 
-Grades your framework marks as boss, plus the minimum grade per job you set in `Config.boss.minGrade`. They can change the role of anyone below their own role, or fire them. Money and society stay in your boss menu; set `Config.boss.menuEvent` for a button that opens it.
+Grades your framework marks as boss, plus the minimum grade per job you set in `Config.boss.minGrade`. They can hire, change the role of anyone below their own role, clock members out, fire them, and message everyone on duty. Money and society stay in your boss menu; set `Config.boss.menuEvent` for a button that opens it.
+
+## Can bosses hire from the Team page?
+
+Yes. **Hire** lists the players within `Config.boss.hire.range` metres (or everyone online with `range = false`). The boss picks a role below their own, and the player gets a job offer in their hub (and a notification) to accept or decline within `offerSeconds`.
+
+## Why is a member marked Inactive?
+
+They have not been online for `Config.boss.inactiveDays` days (14 by default). Set it to `false` to turn the mark off.
 
 ## Does pay change?
 

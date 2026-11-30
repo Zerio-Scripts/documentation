@@ -89,17 +89,38 @@ Hours are counted per job while on duty, saved every five minutes and when a pla
 
 ## Team page
 
-Bosses see the employees of their current job: role, duty and hours this week. They can change the role of anyone below their own role, or fire them.
+Bosses open the Team page from their job's card. It shows:
+
+- **The team at a glance**: how many are on duty, and the hours worked this week and last week.
+- **Every member**, online or not, with role, status and hours this week. Sort by status, role or hours; a search field appears for larger teams. Members not seen for `inactiveDays` are marked **Inactive**.
+- **A page per member**: hire date, when they were last online and last on duty, and their hours for the last eight weeks.
+- **Recent activity**: hires, departures, role changes and duty, newest first.
+
+Bosses can **hire** a nearby player (the player gets a job offer to accept or decline), **change the role** of anyone below their own role, **clock out** a member who forgot to go off duty, **fire**, and **message** everyone on duty in the job.
 
 ```lua
 Config.boss = {
     enabled = true,
     minGrade = { police = 3 }, -- besides the framework's boss grades: who else sees it, per job
     menuEvent = false,         -- a client event that opens your boss menu, e.g. 'qb-bossmenu:client:OpenMenu'
+    hire = {
+        enabled = true,
+        range = 10,            -- metres from the boss; false: any player online
+        offerSeconds = 120,    -- how long an offer stays open
+    },
+    clockOut = true,
+    message = {
+        enabled = true,
+        cooldown = 30,         -- seconds between messages per boss
+    },
+    inactiveDays = 14,         -- false: never mark members inactive
+    activityDays = 30,         -- how long recent activity is kept
 }
 ```
 
 With `menuEvent` set, the Team page shows an "Open boss menu" button for money and society. The event is triggered on the client with the job name. On Qbox and QBCore, `qb-bossmenu:client:OpenMenu` opens qbx_management's and qb-management's menu.
+
+An offer follows the same rules as any other hire: the job limit, exclusive groups and blocked jobs. A boss only hires into roles below their own.
 
 ## Staff
 
