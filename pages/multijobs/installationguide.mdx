@@ -1,5 +1,94 @@
+import { Callout, Steps } from "nextra/components";
+
 # Installation Guide
 
-Installing this resource is as easy as simply dragging and dropping it into your resources folder. Then you'll ofcourse want to execute the sql file.
+This guide installs zerio-multijobs on a FiveM or RedM server. Upgrading from v2? Follow [Upgrading from v2](/multijobs/upgrading) instead.
 
-We do recommend you follow the \"setjob integration\" documented [here](/multijobs/faq#setjob-integration). If not, you'll have to manually add zerio-multijob\'s exports to places where players should get a multijob, such as being hired, etc.
+## Prerequisites
+
+- **oxmysql**, started before zerio-multijobs.
+- **A framework is optional.** Qbox, QBCore, ESX and ox_core (FiveM) and RSG-Core and VORP (RedM) are detected automatically. Without one, zerio-multijobs runs standalone and keeps the job in the player's `job` state bag.
+
+## Installation Steps
+
+<Steps>
+
+### Download and place the resource
+
+Download zerio-multijobs from the [Cfx portal](https://portal.cfx.re) (see [After Buying](/afterbuying)) and put the `zerio-multijobs` folder in your resources:
+
+```
+resources/
+  └── [zerio]/
+      └── zerio-multijobs/
+```
+
+<Callout type="warning">
+  Keep the folder name `zerio-multijobs`: other resources call its exports by
+  that name.
+</Callout>
+
+### Start it in server.cfg
+
+Start it **after** oxmysql and your framework (and after lb-phone, if you use the phone app):
+
+```cfg
+ensure oxmysql
+ensure qbx_core        # or qb-core, es_extended, ox_core, rsg-core, vorp_core
+ensure zerio-multijobs
+```
+
+The tables are created on the first start. There is no SQL to run.
+
+### Qbox only: let qbx_core hold several jobs
+
+On Qbox, zerio-multijobs uses qbx_core's own multi-job storage, so qbx_core's limits apply. Add these lines to `server.cfg`:
+
+```cfg
+setr qbx:max_jobs_per_player 3   # at least Config.maxJobs plus any extra slots
+setr qbx:setjob_replaces false   # a hire through SetJob keeps the player's other jobs
+```
+
+<Callout type="info">
+  qbx_core reads these once, when it starts: **restart the whole server** after
+  changing them. If the limit is lower than `Config.maxJobs`, the hub shows the
+  lower one and the console warns at start.
+</Callout>
+
+### Give staff access
+
+Staff tools (giving and removing jobs) need the ACE `zeriomultijobs.admin` **or** your framework's `admin` group (QBCore and Qbox permission, ESX group, ...):
+
+```cfg
+add_ace group.admin zeriomultijobs.admin allow
+```
+
+Both are set in `Config.admin` in `config/general.lua`.
+
+### Pick a language
+
+Set `Config.locale` in `config/general.lua`. Available: `en`, `de`, `es`, `fr`, `pt` (Brazil), `it`, `nl`, `pl`, `sv`, `da`, `no`, `fi`, `cs`, `tr`.
+
+### Start the server
+
+Start (or restart) the server. The console shows which framework was found:
+
+```
+[zerio-multijobs] using bridge: qbx
+```
+
+In game, press **F4** or type `/jobs` to open the hub.
+
+</Steps>
+
+## LB-Phone
+
+With lb-phone running, a **Jobs** app is added to every phone: the Jobs and Team pages, following the phone's light or dark mode. Turn it off, or sell it in the App Store instead, with `Config.lbPhone` in `config/general.lua`.
+
+## RedM
+
+The same resource runs on RedM with RSG-Core or VORP. There is no key to open the hub (use `/jobs` or an item), no LB-Phone app, and VORP has no duty: hours count while a job is the active one.
+
+## Updating
+
+Read the changelog in the download, then replace the folder, keeping your `config` folder and any changes you made to `bridge`, `locales` or `theme`. When an update adds files, run `refresh` before `ensure zerio-multijobs` (or restart the server).

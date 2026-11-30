@@ -1,6 +1,8 @@
 export default {
   description: "Description",
-  installationguide: "Installation guide",
-  faq: "Frequently asked questions",
-  devdocs: "Developer documentation"
+  installationguide: "Installation Guide",
+  configurationguide: "Configuration Guide",
+  upgrading: "Upgrading from v2",
+  faq: "Frequently Asked Questions",
+  devdocs: "Developer Documentation"
 };

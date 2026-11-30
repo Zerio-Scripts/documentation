@@ -1,20 +1,49 @@
-import { Cards, Callout } from "nextra/components";
-import { VideoIcon } from "@radix-ui/react-icons";
-
 # Description
 
-Why force your players to only have one job? With this script they can have **multiple**. The limit is set by you as the owner.
+zerio-multijobs lets every character hold several jobs and switch between them from one job hub. Players go on and off duty, see the hours they worked this week and who is on shift, and bosses manage their team. It works with the boss menu you already use: hires, promotions and fires from qb-management, qbx_management, esx_society or any other resource show up on their own, with no edits to other resources.
 
-<br />
+It looks like the rest of Zerio's scripts: a frosted-glass panel over the game, and an LB-Phone app in the phone's own light or dark look.
 
-<Cards.Card
-  icon={<VideoIcon />}
-  title="Preview"
-  href="https://youtu.be/Z6aVf3uD_T0"
-  arrow
-/>
+## Key Features
+
+### For players
+
+- **Several jobs per character**, switched in one click, with a cooldown you set
+- **Duty per job**: a toggle in the hub, and an optional key
+- **Hours on duty**: per job, this week and all time, kept across restarts
+- **Colleagues**: how many hold each job online, and how many are on duty
+- **Off work**: keep every job but work none of them
+- **Quit a job** yourself (unless you lock it)
+- **`/jobs`** opens the hub, **`/jobs <job>`** switches straight away, with the player's jobs as choices in [Zerio Chat](/chat/description)
+- **LB-Phone app** with the Jobs and Team pages
+
+### For bosses
+
+- **Team page**: every employee of the current job, online or not, with role, duty and hours this week
+- **Change role** from a list of every role below the boss's own, or **fire**
+- **Boss menu button**: opens your framework's boss menu for money and society
+
+### For staff and owners
+
+- **Automatic sync with any boss menu**: hires, promotions and fires from any resource, also for players who are offline
+- **Staff tools** in the hub: give and remove jobs with a player picker, plus `/givemultijob` and `/removemultijob`
+- **Rules**: max jobs, extra slots by ACE or group (VIP), locked jobs, blocked jobs, and exclusive groups (police or a gang, not both)
+- **Switch checks**: no switching while dead, cuffed or (optionally) in a vehicle, plus your own checks
+- **Logs** to a Discord webhook and/or ox_lib's logger (Datadog, Loki, Fivemanage)
+- **Developer API**: the v2 exports, new ones for duty, hours and rules, and events, with LuaLS types
+
+### Servers
+
+- **FiveM and RedM** in one resource
+- **Frameworks**: Qbox (using its own multi-job storage), QBCore, ESX, ox_core, RSG-Core, VORP, or standalone, detected automatically
+- **Job creators**: jobs from Jaksam's and Lunar's job creators are read automatically
+- **Open where it matters**: config, framework bridges, translations and theme are outside escrow
+- **14 languages**: English, German, Spanish, French, Portuguese (Brazil), Italian, Dutch, Polish, Swedish, Danish, Norwegian, Finnish, Czech and Turkish
+- **No SQL to run**: tables are created on first start
 
 ## Requirements
 
-- SQL resource: oxmysql, ghmattimysql, mysql-async
-- Framework: QBCore, ESX
+- **oxmysql**
+- A framework is optional: Qbox, QBCore, ESX, ox_core (FiveM), RSG-Core, VORP (RedM), or none
+
+Owners of v2: see [Upgrading from v2](/multijobs/upgrading).
