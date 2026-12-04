@@ -1,67 +1,152 @@
 # Developer Documentation
 
-Information you as a developer, wanting to extend the resource might want to know will be listed here.
+Exports, events and framework support, for developers extending zerio-multijobs or connecting other resources to it. LuaLS type definitions for everything below ship in `types/zerio-multijobs.lua`: add the folder to your workspace library for autocomplete.
 
-Such as notable exports, or such.
+`identifier` is always the **character** id:
 
-If empty, then nothing notable exists at the moment.
+| Framework              | identifier       |
+| ---------------------- | ---------------- |
+| Qbox, QBCore, RSG-Core | `citizenid`      |
+| ESX                    | `identifier`     |
+| ox_core                | `charId`         |
+| VORP                   | `charidentifier` |
 
-## Exports
+## Server exports
 
-### Server
+### Jobs
 
-#### GetJobs
-
-```lua
-local jobs = exports["zerio-multijobs"]:GetJobs(identifier)
-```
-
-This export takes in the players identifier as an parameter, and returns their current list of jobs.
+The v2 exports keep working as they did.
 
 #### AddJob
 
 ```lua
-exports["zerio-multijobs"]:AddJob(identifier, jobname, jobgrade)
+local added = exports['zerio-multijobs']:AddJob(identifier, jobName, grade)
 ```
 
-This export adds a job to the players multijob list. The grade should be as a number, not the name/label of the grade.
+Adds a job, or changes its grade if the player already holds it. Returns `false` when it breaks a rule (job limit, exclusive group, blocked job); an online player is told why.
 
 #### RemoveJob
 
 ```lua
-exports["zerio-multijobs"]:RemoveJob(identifier, jobname)
+local removed = exports['zerio-multijobs']:RemoveJob(identifier, jobName)
 ```
 
-This export removes a job from a specific player
+An online player working that job moves to the default job; an offline one at their next login.
 
 #### UpdateJobRank
 
 ```lua
-exports["zerio-multijobs"]:UpdateJobRank(identifier, jobname, newjobgrade)
+local changed = exports['zerio-multijobs']:UpdateJobRank(identifier, jobName, grade)
 ```
 
-This export can be used to upgrade the grade of a job that the player already has.
+#### GetJobs
+
+```lua
+local jobs = exports['zerio-multijobs']:GetJobs(identifier)
+-- { { name = 'police', rank = 2, jobName = 'police', jobGrade = 2 }, ... }
+```
 
 #### CountJobs
 
 ```lua
-local count = exports["zerio-multijobs"]:CountJobs(identifier)
+local count = exports['zerio-multijobs']:CountJobs(identifier)
 ```
-
-Returns how many jobs a player currently has
 
 #### DoesPlayerHaveJob
 
 ```lua
-local hasJob = exports["zerio-multijobs"]:DoesPlayerHaveJob(identifier, jobname)
+local hasJob = exports['zerio-multijobs']:DoesPlayerHaveJob(identifier, jobName)
 ```
-
-This export can be used to check whether a player has a specific job, or not.
 
 #### GetPlayersWithJob
 
 ```lua
-local players = exports["zerio-multijobs"]:GetPlayersWithJob(jobname)
+local players = exports['zerio-multijobs']:GetPlayersWithJob(jobName)
+-- { { identifier = 'ABC12345', grade = 2, rank = 2 }, ... }, online or not
 ```
 
-This export returns a list of all player identifiers with a specific job. Very useful in forexample bossmenus, or such.
+#### CanAddJob
+
+```lua
+local allowed, reason = exports['zerio-multijobs']:CanAddJob(identifier, jobName)
+-- reason: 'max_jobs' or 'exclusive' when not allowed
+```
+
+#### GetSlots
+
+```lua
+local slots = exports['zerio-multijobs']:GetSlots(source)
+-- { used = 2, max = 3 }; max is nil without a limit
+```
+
+### Switching and duty
+
+Results are `{ ok = true }` or `{ ok = false, error = '...' }`, where `error` is a text you can show the player.
+
+#### SwitchJob
+
+```lua
+local result = exports['zerio-multijobs']:SwitchJob(source, jobName, force)
+```
+
+Makes a held job the active one. Skips the cooldown and the switch checks unless `force` is `false`.
+
+#### SetDuty
+
+```lua
+local result = exports['zerio-multijobs']:SetDuty(source, onDuty)
+```
+
+#### IsOnDuty
+
+```lua
+local onDuty = exports['zerio-multijobs']:IsOnDuty(source)
+```
+
+On duty in a job other than the default one. On frameworks without duty (ox_core, VORP): working a job.
+
+#### GetOnlineCount
+
+```lua
+local count = exports['zerio-multijobs']:GetOnlineCount(jobName)
+-- { online = 5, onDuty = 3 }
+```
+
+#### GetHours
+
+```lua
+local hours = exports['zerio-multijobs']:GetHours(identifier)
+-- { police = { week = 41260, total = 662400 }, ... } in seconds; the week starts on Monday
+```
+
+## Client exports
+
+```lua
+exports['zerio-multijobs']:Open()
+exports['zerio-multijobs']:Close()
+```
+
+Open the hub from your own resource, for example a radial menu or an ox_inventory item.
+
+## Events
+
+Server events, for `AddEventHandler`. `source` is `nil` when the player is offline.
+
+| Event                         | Arguments                        | When                                           |
+| ----------------------------- | -------------------------------- | ---------------------------------------------- |
+| `zerio-multijobs:jobAdded`    | `identifier, job, grade, source` | A job was added (a hire, staff, an export)     |
+| `zerio-multijobs:jobRemoved`  | `identifier, job, source`        | A job was removed (quit, fired, staff, a rule) |
+| `zerio-multijobs:jobSwitched` | `source, job, from`              | A player switched their active job             |
+| `zerio-multijobs:dutyChanged` | `source, job, onDuty`            | A player went on or off duty                   |
+
+```lua
+AddEventHandler('zerio-multijobs:jobSwitched', function(source, job, from)
+    print(('%s switched from %s to %s'):format(GetPlayerName(source), from, job))
+end)
+```
+
+## Frameworks
+
+Each framework is one file in `bridge/`, outside escrow, picked by `Config.bridge` (`'auto'` tries `Config.bridgeOrder`). `bridge/standalone.lua` documents every function a bridge can provide; a bridge only implements what differs, the rest falls back to standalone.
+
+To support another framework, copy the closest bridge (for example `bridge/qb.lua` for a QBCore fork), change the resource name and calls, add the file to `server_scripts` in `fxmanifest.lua` before `server/bridge.lua`, and add its name to `Config.bridgeOrder`. When the framework changes a player's job, call `MJ.jobChanged(source)`; on load and unload, `MJ.playerLoaded(source)` and `MJ.playerUnloaded(source)`.

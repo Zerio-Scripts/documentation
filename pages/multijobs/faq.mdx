@@ -1,81 +1,76 @@
-import { Tabs } from "nextra/components";
-
 # Frequently asked questions
 
-A list of frequently asked questions can be seen below.
+If your question is not here, ask in our [community server](https://discord.zerio-scripts.com).
 
-If this is empty and you have a question, please turn to the support in our [community server](https://discord.zerio-scripts.com) instead!
+## How do players get jobs?
 
-## How do I give jobs to players?
+The way they already do on your server. When a boss menu, a job center or a staff command sets a player's job, zerio-multijobs adds it to their list by itself, also when the player was offline. Staff can also give jobs from Staff tools in the hub, or with `/givemultijob <player id> <job> [grade]`.
 
-By default, the commands `/givemultijob` and `/removemultijob` exist. Continue reading here if you wish to integrate with the `SetJob` function, allowing all other commands and such to automatically add the job as a multijob too.
+You do not need to edit your framework. v2 asked for a `SetJob` edit; v3 does not, see [Upgrading from v2](/multijobs/upgrading).
 
-## SetJob integration
+## How are fires and promotions picked up?
 
-<Tabs items={['ESX', 'QBCore', 'QBXCore']}>
-  <Tabs.Tab>
-    Open the `es_extended/server/classes/player.lua` file. Then find the `setJob` function.
+On Qbox, jobs live in qbx_core's own multi-job list, so every change there shows up at once. On the other frameworks, zerio-multijobs compares the framework's job with the last one it saw, on every job change and at every login:
 
-    Then, you'll want to add the following snippet at the end of this function.
+| What happened                              | Seen as                           |
+| ------------------------------------------ | --------------------------------- |
+| Moved to a job not in the list             | Hired: the job is added           |
+| Moved from a listed job to the default job | Fired: the job is removed         |
+| Same job, new grade                        | Promoted or demoted               |
+| Removed from the list while offline        | Moved to the default job at login |
 
-    ```lua
-    local jobs = exports["zerio-multijobs"]:GetJobs(self.identifier)
-    local notFound = true
-    for _,v in pairs(jobs) do
-        if v.name == self.job.name then
-            notFound = false
-        end
-    end
-    if notFound then
-        exports["zerio-multijobs"]:AddJob(self.identifier, self.job.name, self.job.grade)
-    else
-        exports["zerio-multijobs"]:UpdateJobRank(self.identifier, self.job.name, self.job.grade)
-    end
-    ```
+## The hub says "1 of 1 jobs" on Qbox
 
-  </Tabs.Tab>
+qbx_core's own limit is 1. Add `setr qbx:max_jobs_per_player 3` (or your `Config.maxJobs` plus extra slots) to `server.cfg` and **restart the whole server**: qbx_core reads it only when it starts. See the [Installation Guide](/multijobs/installationguide).
 
-  <Tabs.Tab>
-    Open the `qb-core/server/player.lua` file. Then find the `SetJob` function.
+## Hiring someone on Qbox replaced their other job
 
-    You'll want to add the following snippet **above** the `return true` line.
+Set `setr qbx:setjob_replaces false` in `server.cfg` and restart the server. With `true`, qbx_core removes the player's previous job whenever a resource calls `SetJob`.
 
-    ```lua
-    local jobs = exports["zerio-multijobs"]:GetJobs(self.PlayerData.citizenid)
-    local notFound = true
-    for _,v in pairs(jobs) do
-        if v.name == job then
-            notFound = false
-        end
-    end
-    if notFound then
-        exports["zerio-multijobs"]:AddJob(self.PlayerData.citizenid, job, tonumber(grade))
-    else
-        exports["zerio-multijobs"]:UpdateJobRank(self.PlayerData.citizenid, job, tonumber(grade))
-    end
-    ```
+## A player lost a job after being hired
 
-  </Tabs.Tab>
+A hire from a boss menu always goes through: the new job is kept, and the oldest job that breaks a rule (the job limit or an exclusive group) is removed. The player is told which. Locked jobs are never removed this way.
 
-  <Tabs.Tab>
-    Open the `qbx_core/server/player.lua` file. Then find the `SetPlayerPrimaryJob` function.
+## Can I give VIPs more job slots?
 
-    You'll want to add the following snippet **above** the `return true` line.
+Yes, with `Config.extraSlots` in `config/general.lua`, by ACE or framework group:
 
-    ```lua
-    local jobs = exports["zerio-multijobs"]:GetJobs(citizenid)
-    local notFound = true
-    for _,v in pairs(jobs) do
-        if v.name == jobName then
-            notFound = false
-        end
-    end
-    if notFound then
-        exports["zerio-multijobs"]:AddJob(citizenid, jobName, tonumber(grade))
-    else
-        exports["zerio-multijobs"]:UpdateJobRank(citizenid, jobName, tonumber(grade))
-    end
-    ```
+```lua
+Config.extraSlots = {
+    ['zeriomultijobs.vip'] = 2,
+}
+```
 
-  </Tabs.Tab>
-</Tabs>
+On Qbox, raise `qbx:max_jobs_per_player` to match.
+
+## Can players quit the police job?
+
+Not if it is locked: `locked = true` in `config/jobs.lua`. Bosses and staff can still remove it.
+
+## Who sees the Team page?
+
+Grades your framework marks as boss, plus the minimum grade per job you set in `Config.boss.minGrade`. They can hire, change the role of anyone below their own role, clock members out, fire them, and message everyone on duty. Money and society stay in your boss menu; set `Config.boss.menuEvent` for a button that opens it.
+
+## Can bosses hire from the Team page?
+
+Yes. **Hire** lists the players within `Config.boss.hire.range` metres (or everyone online with `range = false`). The boss picks a role below their own, and the player gets a job offer in their hub (and a notification) to accept or decline within `offerSeconds`.
+
+## Why is a member marked Inactive?
+
+They have not been online for `Config.boss.inactiveDays` days (14 by default). Set it to `false` to turn the mark off.
+
+## Does pay change?
+
+No. Your framework pays the active job, as it always has. Switching jobs changes which job is paid.
+
+## The LB-Phone app does not show up
+
+It is added when lb-phone runs, so start zerio-multijobs **after** lb-phone. Check that `Config.lbPhone.enabled` is `true`. With `defaultApp = false`, players install it from the App Store.
+
+## Jobs from Jaksam's or Lunar's job creator have no name
+
+They are read automatically while the job creator is running; there is nothing to turn on. Make sure the job creator starts before zerio-multijobs.
+
+## How do I change texts or add a language?
+
+Edit `locales/<code>.json`, or copy `locales/en.json` for a new language. See [Languages](/multijobs/configurationguide#languages).
