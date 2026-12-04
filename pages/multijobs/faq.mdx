@@ -27,6 +27,15 @@ qbx_core's own limit is 1. Add `setr qbx:max_jobs_per_player 3` (or your `Config
 
 Set `setr qbx:setjob_replaces false` in `server.cfg` and restart the server. With `true`, qbx_core removes the player's previous job whenever a resource calls `SetJob`.
 
+## RSG-Core's /myjobs shows other jobs
+
+RSG-Core 3.8 and later has a job list of its own, `/myjobs`, built into rsg-core, and it cannot be turned off. Both lists pick up a job given with `/setjob`, a boss menu or `/jobadmin`, and switching in either one changes the player's job in both. Otherwise they are kept apart:
+
+- A job quit or removed in the hub stays in `/myjobs`, and a job removed in `/myjobs` while another job is active stays in the hub.
+- Each has its own limit: `Config.maxJobs` here, `MaxJobs` in rsg-core's `shared/multijob.lua`. Keep them the same.
+
+Point players to `/jobs`, so they manage their jobs in one place.
+
 ## A player lost a job after being hired
 
 A hire from a boss menu always goes through: the new job is kept, and the oldest job that breaks a rule (the job limit or an exclusive group) is removed. The player is told which. Locked jobs are never removed this way.
