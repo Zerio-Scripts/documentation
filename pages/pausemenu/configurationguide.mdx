@@ -1,0 +1,189 @@
+import { Callout } from "nextra/components";
+
+# Configuration Guide
+
+Everything you can change lives outside escrow, in these folders of the resource:
+
+| Path                 | What it holds                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `config/general.lua` | Language, framework, keys, the map, the minimap, the legend, the player card, player options, branding   |
+| `config/news.lua`    | The news on the home screen                                                                              |
+| `config/pages.lua`   | Your own pages                                                                                           |
+| `locales/*.json`     | All interface text, one file per language                                                                |
+| `bridge/`            | Framework support (see the [Developer Documentation](/pausemenu/devdocs#adding-or-changing-a-framework)) |
+| `theme/tokens.css`   | Colours, spacing, corners, fonts, and the minimap's place, size and shape                                |
+
+Restart the resource (`restart zerio-pausemenu`) after changing a config file.
+
+## Opening the menu
+
+| Option                 | Default | What it does                                                                                                                |
+| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Config.replaceNative` | `true`  | Escape and P open this menu instead of GTA's. `false` leaves GTA's pause menu alone; the map key and the exports still work |
+| `Config.mapKey`        | `'M'`   | Opens the map on its own. Players can rebind it in GTA's key settings. `false`: no key                                      |
+| `Config.mapViewKey`    | `'V'`   | On the open map, switches between 3D and top-down. `false`: only the button on the map                                      |
+| `Config.animation`     | `true`  | The character holds a map while the menu is open (on foot)                                                                  |
+
+## The map
+
+| Option              | Default      | What it does                                                                                         |
+| ------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| `Config.mapData`    | Zerio's host | Where the 3D map loads its data from. Leave it as it is unless you mirror the data yourself          |
+| `Config.cayoPerico` | `'auto'`     | Cayo Perico on the map: `'auto'` when your server loads the island, or `true` / `false`              |
+| `Config.nativeMap`  | `false`      | `true`: the map key opens GTA's own map, for servers with add-on map areas the 3D map does not cover |
+
+<Callout type="info">
+  Players' games download the map data directly from `Config.mapData`, so it
+  must be reachable over the internet. When it is `nil` or cannot be loaded, the
+  menu shows GTA's own map instead.
+</Callout>
+
+### The minimap
+
+The 3D map can take the place of GTA's radar:
+
+```lua
+Config.minimap = {
+    show = 'vehicle', -- 'vehicle': only in a vehicle; true: always; false: GTA's radar stays
+    rotate = true,    -- turns with the camera; false keeps north up
+    zoom = 16.5,      -- 12 to 18: 15 shows about 700 m across, 16.5 about 250 m, 18 about 90 m
+    tilt = 55,        -- degrees: 0 looks straight down, 60 is the most
+}
+```
+
+Its place on the screen, its size and its shape (a circle too) are the `--zp-minimap-*` tokens in `theme/tokens.css`.
+
+### The legend
+
+The legend lists each kind of blip on the map under a category. Blips are named by the name their script gave them, read from GTA's own map legend. Name or file any blip icon yourself, by sprite number:
+
+```lua
+Config.legend = {
+    gameNames = true, -- false: name blips by their icon only
+    names = { [357] = 'Public garage' },
+    categories = { [357] = 'vehicles' },
+}
+```
+
+Categories: `services`, `shops`, `vehicles`, `leisure`, `jobs`, `properties`, `other`.
+
+### Postal codes
+
+The open map shows the postal code under the pointer, and the legend's search finds a code and flies there.
+
+Out of the box the menu uses its own: four-digit codes on a grid every 150 m over San Andreas (`data/postals.json`). If your server runs a postal script, point `Config.postals` at its file instead, so the map shows the same codes as your HUD and dispatch. The file is the usual JSON list of `{ "code", "x", "y" }` (as nearest-postal ships it), or a Lua file that returns a list of `{ code, x, y }`. It must be one of that resource's files or client scripts, so players' games can read it.
+
+```lua
+Config.postals = { resource = 'nearest-postal', file = 'new-postals.json' }
+```
+
+`nil`: no postal codes.
+
+## The home screen
+
+### Branding
+
+```lua
+Config.brand = {
+    name = 'My Roleplay',                  -- the menu's title
+    logo = 'https://example.com/logo.png', -- https:// or nui://; best with a clear background
+    accent = '#5aa9ff',                    -- nil: the theme's accent
+    links = {
+        { label = 'Discord', url = 'https://discord.gg/...' },
+    },
+}
+```
+
+### The player card
+
+| Option            | Default | What it does                                                                       |
+| ----------------- | ------- | ---------------------------------------------------------------------------------- |
+| `Config.currency` | `'USD'` | The currency cash and bank are shown in: an ISO code. Anything else: plain numbers |
+| `Config.portrait` | `true`  | The character's face on the card, taken by the game each time the menu opens       |
+
+### News
+
+Posts in `config/news.lua`, newest first. The three newest show as tiles under the map; clicking one opens the news page.
+
+```lua
+Config.news = {
+    {
+        title = 'Restart tonight at 03:00',
+        tag = 'Maintenance',     -- optional, in the accent colour
+        date = '2026-12-02',     -- optional, shown as written
+        body = 'The server restarts for updates.',
+    },
+}
+```
+
+### Pages
+
+Pages of your own (rules, a job list, a guide for new players) go in `config/pages.lua`. Each is a row on the home screen, under Settings, and opens in the map's place.
+
+```lua
+Config.pages = {
+    {
+        id = 'rules',
+        label = 'Rules',
+        icon = 'book',
+        blocks = {
+            { text = 'Read these before you play.\n\nStaff decide in every case the rules do not cover.' },
+            { heading = 'General' },
+            { rows = {
+                { title = 'No random deathmatch', value = 'Ban', icon = 'shield' },
+                { title = 'Stay in character', hint = 'Out of character only in /ooc', value = 'Warning' },
+            } },
+            { heading = 'Jobs' },
+            { cards = {
+                { title = 'Los Santos Police', tag = 'Hiring', text = 'Apply on our website.', image = 'https://...' },
+                { title = 'EMS', text = 'Talk to a supervisor in the hospital.' },
+            } },
+        },
+    },
+}
+```
+
+| Block     | What it shows                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `heading` | A small heading                                                                                 |
+| `text`    | A paragraph; a blank line starts a new one                                                      |
+| `rows`    | A list: `title`, and optionally `value` on the right, `hint` under the title and an `icon`      |
+| `cards`   | Cards side by side: `title`, and optionally `text`, a `tag` and an `image` (https:// or nui://) |
+
+Icons: `page`, `book`, `shield`, `info`, `help`, `star`, `briefcase`, `users`, `car`, `cash`, `map`, `pin`, `flag`, `news`, `link`, `settings`, `user`.
+
+A page with a mistake is left out, with a warning in the client console (F8) that says what is wrong.
+
+## Settings and player options
+
+### GTA's settings
+
+`Config.gameSettings = true` lets players change GTA's own settings (audio, display, graphics, voice chat, key bindings) on the menu's settings page. While that page is open, GTA's settings menu is open hidden behind it, so other resources see `IsPauseMenuActive()` as true for that time. `false` shows them locked, each category with a button to GTA's own settings screen.
+
+### Player options
+
+Each player can change these on the settings page, under "This menu". Their choice is kept on their own PC; `Config.options` sets what they start with:
+
+| Option    | Default    | Values                                                                                                  |
+| --------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| `clock`   | `'24'`     | `'24'` or `'12'` hour                                                                                   |
+| `units`   | `'auto'`   | `'auto'` (the player's GTA setting), `'metric'` or `'imperial'`                                         |
+| `follow`  | `true`     | The map on the home turns towards the pointer                                                           |
+| `face`    | `true`     | The character's face on the card                                                                        |
+| `accent`  | `'server'` | `'server'` (your `Config.brand.accent`) or one of `Config.accents`                                      |
+| `scale`   | `'100'`    | The menu's size in percent: `'90'`, `'100'`, `'110'` or `'125'`                                         |
+| `quality` | `'high'`   | The 3D map's detail: `'high'`; `'medium'` (no 3D trees, a coarser city); `'low'` (flat, for slower PCs) |
+
+`Config.accents` lists the colours players can pick after your own, as `'#rrggbb'` (at most 11). `nil` gives a built-in set of eight.
+
+## Languages
+
+Set `Config.locale` to a file in `locales/`. To change a text, edit it in that file. To add a language, copy `locales/en.json` to `locales/<code>.json`, translate the values (keep the `{placeholders}`), and set `Config.locale` to the code. Any text missing from a language falls back to English.
+
+## Theme
+
+`theme/tokens.css` holds the interface's colours, the glass, spacing, corners and fonts, and the minimap's place, size and shape. It is plain CSS: change a value and restart the resource.
+
+## Other
+
+`Config.versionCheck = true` prints a line in the server console at start when a newer version is out.
