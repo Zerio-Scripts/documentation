@@ -1,0 +1,98 @@
+import { Callout } from "nextra/components";
+
+# Frequently Asked Questions
+
+Common questions and solutions for Zerio Pausemenu. If your question isn't answered here, visit our [community server](https://discord.zerio-scripts.com) for support!
+
+---
+
+## The map
+
+### The menu shows GTA's own map instead of the 3D one
+
+The map data could not be loaded. Each player's game loads it from `Config.mapData` over the internet, so check:
+
+1. `Config.mapData` in `config/general.lua` is the address the resource came with.
+2. The player's network does not block the address (a firewall, a filtering DNS).
+
+The client console (F8) names the address it could not load the data from.
+
+---
+
+### The map stutters or the game's frame rate drops while it is open
+
+Lower the map's quality: Settings, "This menu", Map quality. Medium leaves out the 3D trees and draws the city more coarsely; Low draws a flat map without 3D buildings. It applies to the minimap too. To start every player on a lower quality, set `quality` in `Config.options`.
+
+---
+
+### Our server has add-on map areas the 3D map does not show
+
+The 3D map is San Andreas and Cayo Perico as GTA ships them. Set `Config.nativeMap = true` to open GTA's own map with the map key instead, which shows your add-on areas.
+
+---
+
+### A blip has the wrong name or category in the legend
+
+Name or file its icon yourself in `Config.legend`, by sprite number:
+
+```lua
+Config.legend = {
+    gameNames = true,
+    names = { [357] = 'Public garage' },
+    categories = { [357] = 'vehicles' },
+}
+```
+
+A name here wins over the name the blip's script gave it.
+
+---
+
+### The map's postal codes are not the ones our HUD shows
+
+The menu comes with postal codes of its own. Point `Config.postals` at your postal script's file to show the same codes as the rest of your server. See [Postal codes](/pausemenu/configurationguide#postal-codes).
+
+---
+
+## The menu
+
+### Escape still opens GTA's pause menu
+
+Check that `Config.replaceNative = true`, and that no other resource replaces the pause menu as well. Then restart the resource.
+
+---
+
+### My HUD stays on screen while the menu is open
+
+Your HUD hides when `IsPauseMenuActive()` is true, which stays false while this menu is open. Listen to the `zerio-pausemenu:opened` and `zerio-pausemenu:closed` events instead, see the [Developer Documentation](/pausemenu/devdocs#events).
+
+---
+
+### GTA's settings are shown but cannot be changed
+
+`Config.gameSettings` is `false`. Each category then has a button to GTA's own settings screen. Set it to `true` to change them on the menu's own page.
+
+---
+
+### Another resource thinks the pause menu is open while players are in Settings
+
+With `Config.gameSettings = true`, GTA's settings menu is open, hidden, while the settings page is, so `IsPauseMenuActive()` is true for that time. Set `Config.gameSettings = false` if that gets in the way of another resource.
+
+---
+
+### The player card shows no job or money
+
+No framework was found, or yours is not supported out of the box. The server console shows which bridge Zerio Pausemenu uses at start. Force one with `Config.bridge`, or add your own, see [Adding or changing a framework](/pausemenu/devdocs#adding-or-changing-a-framework).
+
+---
+
+### My page does not show
+
+A page with a mistake is left out. The client console (F8) says which page and what is wrong. Changes to `config/pages.lua` show after `restart zerio-pausemenu`.
+
+---
+
+## Installing
+
+### The console says a file did not load after an update
+
+The update added files, but the server still has the old file list. Run `refresh` and then `ensure zerio-pausemenu`, or restart the server.
