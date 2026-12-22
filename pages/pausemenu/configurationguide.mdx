@@ -20,7 +20,7 @@ Restart the resource (`restart zerio-pausemenu`) after changing a config file.
 | Option                 | Default | What it does                                                                                                                |
 | ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `Config.replaceNative` | `true`  | Escape and P open this menu instead of GTA's. `false` leaves GTA's pause menu alone; the map key and the exports still work |
-| `Config.mapKey`        | `'M'`   | Opens the map on its own. Players can rebind it in GTA's key settings. `false`: no key                                      |
+| `Config.mapKey`        | `'M'`   | Opens the map on its own. Players can rebind it under Key bindings.   `false`: no key                                      |
 | `Config.mapViewKey`    | `'V'`   | On the open map, switches between 3D and top-down. `false`: only the button on the map                                      |
 | `Config.animation`     | `true`  | The character holds a map while the menu is open (on foot)                                                                  |
 
@@ -159,6 +159,10 @@ A page with a mistake is left out, with a warning in the client console (F8) tha
 ### GTA's settings
 
 `Config.gameSettings = true` lets players change GTA's own settings (audio, display, graphics, voice chat, key bindings) on the menu's settings page. While that page is open, GTA's settings menu is open hidden behind it, so other resources see `IsPauseMenuActive()` as true for that time. `false` shows them locked, each category with a button to GTA's own settings screen.
+
+### Key bindings
+
+With `Config.gameSettings = true` players can also change every key in the menu, under Settings, Key bindings: GTA's own controls, and each `RegisterKeyMapping` of your other resources. Those are found automatically, there is nothing to register. They click a key and press the new one; Escape cancels and Delete clears it. The keys are saved by GTA and FiveM, so they stay the same without this menu.
 
 ### Player options
 
