@@ -14,5 +14,6 @@ export default {
   multijobs: "Zerio Multijobs",
   crafting: "Zerio Crafting",
   garage: "Zerio Garage",
-  characters: "Zerio Characters"
+  characters: "Zerio Characters",
+  pausemenu: "Zerio Pausemenu"
 };

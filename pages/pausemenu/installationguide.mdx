@@ -1,0 +1,74 @@
+import { Callout, Steps } from "nextra/components";
+
+# Installation Guide
+
+This guide walks you through installing Zerio Pausemenu on a FiveM server.
+
+## Prerequisites
+
+- **FiveM (GTA V).** Zerio Pausemenu does not run on RedM.
+- **A framework is optional.** Qbox, QBCore, ESX and ox_core are detected automatically and fill in the player card's job and money. Without one, the card shows the player's name and server ID.
+- **Players reach the map data over the internet.** The 3D map's data is loaded by each player's game from Zerio's host (`Config.mapData`), not from your server. When it cannot be loaded, the menu falls back to GTA's own map.
+
+No database and no other resources are needed.
+
+## Installation Steps
+
+<Steps>
+
+### Download and place the resource
+
+Download Zerio Pausemenu from the [Cfx portal](https://portal.cfx.re) (see [After Buying](/afterbuying)). The download holds a ready `zerio-pausemenu` folder: put it in your resources, for example:
+
+```
+resources/
+  └── [zerio]/
+      └── zerio-pausemenu/
+```
+
+<Callout type="warning">
+  Keep the folder name `zerio-pausemenu`. Other resources call its exports by
+  that name, and each player's options and saved places are stored under it.
+</Callout>
+
+### Start it in server.cfg
+
+```cfg
+ensure zerio-pausemenu
+```
+
+Start it after your framework, so the player card finds it.
+
+### Set your server's mark
+
+In `config/general.lua`, give the menu your server's name, logo, accent colour and links:
+
+```lua
+Config.brand = {
+    name = 'My Roleplay',
+    logo = 'https://example.com/logo.png',
+    accent = '#5aa9ff',
+    links = {
+        { label = 'Discord', url = 'https://discord.gg/...' },
+        { label = 'Website', url = 'https://example.com' },
+    },
+}
+```
+
+See the [Configuration Guide](/pausemenu/configurationguide) for the rest.
+
+### Pick a language
+
+Set `Config.locale` in `config/general.lua`. Available: `en`, `de`, `es`, `fr`, `pt` (Brazil), `it`, `nl`, `pl`, `sv`, `da`, `no`, `fi`, `cs`, `tr`.
+
+### Start the server
+
+Start (or restart) the server, join and press **Escape** or **P**. The menu opens with the map; **M** opens the map on its own.
+
+</Steps>
+
+## Updating
+
+Read the changelog in the download, then replace the `zerio-pausemenu` folder, keeping your `config` folder and any changes you made to `bridge`, `locales` or `theme`. When an update adds files, run `refresh` before `ensure zerio-pausemenu` (or restart the server).
+
+Each version loads the map data built for it, from a folder of its own on Zerio's host, so an update never needs anything on your side for the map.

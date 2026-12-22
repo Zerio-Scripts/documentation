@@ -1,0 +1,168 @@
+import { Callout } from "nextra/components";
+
+# Developer Documentation
+
+Everything a developer can use to build on Zerio Pausemenu: client exports, events, and how to add support for another framework. All exports are client-side.
+
+<Callout type="info">
+  The resource ships LuaLS type definitions in `types/zerio-pausemenu.lua`. Add
+  the `types` folder to your workspace library (for example in `.luarc.json`)
+  and annotate the export table once to get autocomplete for every export:
+  `---@type ZerioPausemenu` above `local pause = exports["zerio-pausemenu"]`.
+</Callout>
+
+## Opening and closing
+
+```lua
+exports["zerio-pausemenu"]:Open()        -- the menu
+exports["zerio-pausemenu"]:Open("map")   -- the map on its own
+exports["zerio-pausemenu"]:Close()
+local open = exports["zerio-pausemenu"]:IsOpen()
+```
+
+### SetBlocked
+
+```lua
+exports["zerio-pausemenu"]:SetBlocked(true)  -- while dead, cuffed, in another menu, ...
+exports["zerio-pausemenu"]:SetBlocked(false)
+```
+
+Stops the menu from opening, and closes it if it is open. Each resource holds its own block: the menu opens again once every resource that blocked it has lifted its block, or stopped.
+
+## Events
+
+GTA's `IsPauseMenuActive()` stays `false` while this menu is open. A HUD that hides for the pause menu listens to these client events instead:
+
+```lua
+AddEventHandler("zerio-pausemenu:opened", function(mode)
+    -- mode: "menu" or "map"
+end)
+
+AddEventHandler("zerio-pausemenu:closed", function() end)
+```
+
+## Pages
+
+### AddPage
+
+```lua
+local ok, problem = exports["zerio-pausemenu"]:AddPage({
+    id = "garages",
+    label = "Garages",
+    icon = "car",
+    blocks = {
+        { text = "Park in any public garage. Your vehicles are kept for 30 days." },
+        { rows = {
+            { title = "Pillbox Hill", value = "$50 / day", icon = "pin" },
+            { title = "Alta Street", value = "Free", icon = "pin" },
+        } },
+    },
+})
+```
+
+Adds a page as a row on the home screen, under the server's own pages from `config/pages.lua`. It takes the same format as the config (see [Pages](/pausemenu/configurationguide#pages)). Adding a page under an id you used before replaces it, in its place, so a page can be kept up to date while the menu is open.
+
+It returns `false` and what is wrong when the page cannot be shown. Pages are removed when your resource stops. At most 12 pages in all, 80 blocks to a page and 60 rows or cards to a block.
+
+### RemovePage
+
+```lua
+exports["zerio-pausemenu"]:RemovePage("garages")
+exports["zerio-pausemenu"]:RemovePage() -- all of yours
+```
+
+## Map markers
+
+### AddMarker
+
+```lua
+local ok, problem = exports["zerio-pausemenu"]:AddMarker("pillbox", {
+    coords = vector3(215.3, -810.1, 29.7),
+    label = "Pillbox garage",
+    category = "vehicles",
+    sprite = 357,
+    colour = "#3dd6d0",
+})
+```
+
+Puts a marker on the 3D map (the open map, the home's map and the minimap) and in its legend. It is drawn by this map only: GTA's own map and radar do not show it, so it does not need a blip.
+
+| Field        | Description                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `coords`     | `vector3`, or `{ x, y, z? }`                                                              |
+| `label`      | Its name in the legend                                                                    |
+| `category`   | `services`, `shops`, `vehicles`, `leisure`, `jobs`, `properties` or `other` (default)     |
+| `sprite`     | GTA's [blip icon](https://docs.fivem.net/docs/game-references/blips/) number. Default `1` |
+| `colour`     | `'#rrggbb'` or `{ r, g, b }`. Default white                                               |
+| `minimap`    | Also on the minimap. Default `true`                                                       |
+| `shortRange` | On the minimap only when near. Default `true`                                             |
+
+Adding a marker under an id you used before moves or changes it. Markers are removed when your resource stops. At most 500 markers in all.
+
+### RemoveMarker
+
+```lua
+exports["zerio-pausemenu"]:RemoveMarker("pillbox")
+exports["zerio-pausemenu"]:RemoveMarker() -- all of yours
+```
+
+## Settings sections
+
+Your resource can have a section of its own on the menu's settings page, beside GTA's.
+
+### RegisterSettings
+
+```lua
+local ok, problem = exports["zerio-pausemenu"]:RegisterSettings({
+    id = "hud",
+    label = "HUD",
+    note = "Saved on this PC.",
+    rows = {
+        { id = "speed", label = "Speedometer", kind = "toggle", value = true },
+        { id = "size", label = "Size", kind = "slider", value = 100, min = 50, max = 150, step = 5, suffix = "%" },
+        { id = "units", label = "Units", kind = "choice", value = "kmh",
+          options = { { value = "kmh", label = "km/h" }, { value = "mph", label = "mph" } } },
+        { id = "reset", label = "Reset the HUD", kind = "action", value = "Reset" },
+    },
+    onChange = function(id, value)
+        -- save it and apply it; return false to refuse, or another value to correct it
+    end,
+})
+```
+
+| Kind     | `value`                                                                 |
+| -------- | ----------------------------------------------------------------------- |
+| `toggle` | `true` or `false`                                                       |
+| `slider` | A number, with `min` and `max`, and optionally `step` and `suffix`      |
+| `choice` | One of `options`' values                                                |
+| `value`  | Text that is only shown                                                 |
+| `action` | A button; `value` is its label. `onChange` is called when it is pressed |
+
+Any row can have a `hint` (a second line under its label) and `locked = true` (shown, not changeable). Registering under an id you used before replaces the section. Sections are removed when your resource stops.
+
+### SetSettingValue and RemoveSettings
+
+```lua
+exports["zerio-pausemenu"]:SetSettingValue("hud", "speed", false) -- shown on the page; onChange is not called
+exports["zerio-pausemenu"]:RemoveSettings("hud")
+exports["zerio-pausemenu"]:RemoveSettings() -- all of yours
+```
+
+## Adding or changing a framework
+
+The player card's name, job and money come from a bridge on the server, in the `bridge` folder (outside escrow):
+
+1. Copy `bridge/standalone.lua` to `bridge/<name>.lua`, rename `Pause.bridges.standalone` to `Pause.bridges.<name>`, and set `resource` to your framework's resource name.
+2. Fill in the functions you need; anything you leave out falls back to standalone. A function that errors counts as returning `nil`, so one broken call leaves the rest of the card standing.
+
+| Function           | Returns                                                               |
+| ------------------ | --------------------------------------------------------------------- |
+| `init()`           | Called when the bridge is chosen, and again if the framework restarts |
+| `getName(source)`  | The character's name                                                  |
+| `getJob(source)`   | `{ label, grade }` of the active job as players read it, or `nil`     |
+| `getMoney(source)` | `{ cash, bank }` as numbers; either may be `nil`                      |
+
+3. Add the file to `server_scripts` in `fxmanifest.lua`, before `server/bridge.lua`.
+4. Your bridge is detected automatically, after the frameworks in `Config.bridgeOrder`. Or force it with `Config.bridge = "<name>"`.
+
+Run `refresh` before `ensure zerio-pausemenu` after adding files.
